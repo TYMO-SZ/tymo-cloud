@@ -1,0 +1,18 @@
+# 基础镜像
+FROM eclipse-temurin:17-jre
+# author
+MAINTAINER tymo
+
+# 挂载目录
+VOLUME /home/tymo
+# 创建目录
+RUN mkdir -p /home/tymo
+# 指定路径
+WORKDIR /home/tymo
+# 复制jar文件到路径
+COPY ./jar/tymo-modules-app.jar /home/tymo/tymo-modules-app.jar
+# 时区与 JVM 参数可通过 docker-compose environment 覆盖
+ENV TZ=UTC
+ENV JAVA_OPTS="-Xms512m -Xmx1024m"
+# 启动 C 端 App 模块（密钥与第三方凭据全部通过 env_file / environment 注入，不写入镜像）
+ENTRYPOINT ["sh","-c","java $JAVA_OPTS -Duser.timezone=UTC -jar tymo-modules-app.jar"]

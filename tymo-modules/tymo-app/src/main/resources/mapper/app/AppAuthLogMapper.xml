@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tymo.app.mapper.AppAuthLogMapper">
+
+    <resultMap type="com.tymo.app.domain.entity.AppAuthLog" id="AppAuthLogResult">
+        <id     property="id"           column="id"           />
+        <result property="userId"       column="user_id"      />
+        <result property="loginType"    column="login_type"   />
+        <result property="identifier"   column="identifier"   />
+        <result property="ipaddr"       column="ipaddr"       />
+        <result property="deviceOs"     column="device_os"    />
+        <result property="deviceModel"  column="device_model" />
+        <result property="appVersion"   column="app_version"  />
+        <result property="status"       column="status"       />
+        <result property="failReason"   column="fail_reason"  />
+        <result property="loginTime"    column="login_time"   />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, user_id, login_type, identifier, ipaddr, device_os, device_model,
+        app_version, status, fail_reason, login_time
+    </sql>
+
+    <insert id="insert" parameterType="com.tymo.app.domain.entity.AppAuthLog"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO app_auth_log (
+            user_id, login_type, identifier, ipaddr, device_os, device_model,
+            app_version, status, fail_reason
+        ) VALUES (
+            #{userId}, #{loginType}, #{identifier}, #{ipaddr}, #{deviceOs}, #{deviceModel},
+            #{appVersion}, #{status}, #{failReason}
+        )
+    </insert>
+
+    <select id="selectByUserId" resultMap="AppAuthLogResult">
+        SELECT <include refid="Base_Column_List"/>
+        FROM app_auth_log
+        WHERE user_id = #{userId}
+        ORDER BY login_time DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectByIdentifier" resultMap="AppAuthLogResult">
+        <bind name="normalizedIdentifier" value="identifier == null ? null : identifier.trim().toLowerCase()"/>
+        SELECT <include refid="Base_Column_List"/>
+        FROM app_auth_log
+        WHERE identifier = #{normalizedIdentifier}
+        ORDER BY login_time DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

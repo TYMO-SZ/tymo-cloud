@@ -1,0 +1,15 @@
+# 基础镜像
+FROM eclipse-temurin:17-jre
+# author
+MAINTAINER tymo
+
+# 挂载目录
+VOLUME /home/tymo
+# 创建目录
+RUN mkdir -p /home/tymo
+# 指定路径
+WORKDIR /home/tymo
+# 复制jar文件到路径
+COPY ./jar/tymo-gateway.jar /home/tymo/tymo-gateway.jar
+# 启动网关服务
+ENTRYPOINT ["java","-jar","tymo-gateway.jar"]

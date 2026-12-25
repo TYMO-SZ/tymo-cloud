@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tymo.app.mapper.AppEmailSendLogMapper">
+
+    <resultMap type="com.tymo.app.domain.entity.AppEmailSendLog" id="AppEmailSendLogResult">
+        <id     property="id"         column="id"          />
+        <result property="email"      column="email"       />
+        <result property="scene"      column="scene"       />
+        <result property="ipaddr"     column="ipaddr"      />
+        <result property="status"     column="status"      />
+        <result property="failReason" column="fail_reason" />
+        <result property="sendTime"   column="send_time"   />
+        <result property="requestId"  column="request_id"  />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, email, scene, ipaddr, status, fail_reason, send_time, request_id
+    </sql>
+
+    <insert id="insert" parameterType="com.tymo.app.domain.entity.AppEmailSendLog"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO app_email_send_log (
+            email, scene, ipaddr, status, fail_reason, send_time, request_id
+        ) VALUES (
+            #{email}, #{scene}, #{ipaddr}, #{status}, #{failReason}, #{sendTime}, #{requestId}
+        )
+    </insert>
+
+    <update id="markBounced">
+        UPDATE app_email_send_log
+        SET status = '1', fail_reason = #{reason}
+        WHERE lower(trim(email)) = #{email}
+          AND status = '0'
+          AND send_time &gt;= CURRENT_TIMESTAMP - INTERVAL '90 days'
+    </update>
+
+    <select id="selectByEmail" resultMap="AppEmailSendLogResult">
+        <bind name="normalizedEmail" value="email == null ? null : email.trim().toLowerCase()"/>
+        SELECT <include refid="Base_Column_List"/>
+        FROM app_email_send_log
+        WHERE email = #{normalizedEmail}
+        ORDER BY send_time DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

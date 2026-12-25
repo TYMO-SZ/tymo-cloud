@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <groupId>com.tymo</groupId>
+        <artifactId>tymo-modules</artifactId>
+        <version>3.6.9</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+	
+    <artifactId>tymo-modules-system</artifactId>
+
+    <description>
+        tymo-modules-system系统模块
+    </description>
+	
+    <dependencies>
+    	
+    	<!-- SpringCloud Alibaba Nacos -->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
+        </dependency>
+        
+        <!-- SpringCloud Alibaba Nacos Config -->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-config</artifactId>
+        </dependency>
+        
+    	<!-- SpringCloud Alibaba Sentinel -->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-sentinel</artifactId>
+        </dependency>
+        
+    	<!-- SpringBoot Actuator -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        
+        <!-- PostgreSQL Driver -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+        </dependency>
+        
+        <!-- TYMO Common DataSource -->
+        <dependency>
+            <groupId>com.tymo</groupId>
+            <artifactId>tymo-common-datasource</artifactId>
+        </dependency>
+        
+        <!-- TYMO Common DataScope -->
+        <dependency>
+            <groupId>com.tymo</groupId>
+            <artifactId>tymo-common-datascope</artifactId>
+        </dependency>
+        
+        <!-- TYMO Common Log -->
+        <dependency>
+            <groupId>com.tymo</groupId>
+            <artifactId>tymo-common-log</artifactId>
+        </dependency>
+        
+        <!-- TYMO Common Swagger -->
+        <dependency>
+            <groupId>com.tymo</groupId>
+            <artifactId>tymo-common-swagger</artifactId>
+        </dependency>
+
+    </dependencies>
+
+    <build>
+        <finalName>${project.artifactId}</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>repackage</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+   
+</project>

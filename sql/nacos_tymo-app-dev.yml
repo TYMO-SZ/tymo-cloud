@@ -1,0 +1,52 @@
+# tymo-app（C 端登录模块）Nacos 配置：dataId = tymo-app-dev.yml，group = DEFAULT_GROUP，格式 yaml
+# 主机地址支持环境变量覆盖：本地 jar 直跑用默认 localhost；Docker 部署由 docker-compose 注入 TYMO_DB_HOST / TYMO_REDIS_HOST
+spring:
+  data:
+    redis:
+      host: ${TYMO_REDIS_HOST:localhost}
+      port: 6379
+      password:
+      timeout: 3000ms
+  datasource:
+    dynamic:
+      druid:
+        initial-size: 5
+        min-idle: 5
+        maxActive: 20
+        maxWait: 60000
+        connectTimeout: 30000
+        socketTimeout: 60000
+        timeBetweenEvictionRunsMillis: 60000
+        minEvictableIdleTimeMillis: 300000
+        validationQuery: SELECT 1
+        testWhileIdle: true
+        testOnBorrow: false
+        testOnReturn: false
+        poolPreparedStatements: true
+        maxPoolPreparedStatementPerConnectionSize: 20
+        filters: stat,slf4j
+        connectionProperties: druid.stat.mergeSql=true;druid.stat.slowSqlMillis=5000
+      datasource:
+        # 主库数据源（App 表 app_* 与 B 端同库 ry_cloud，命名空间严格隔离）
+        master:
+          driver-class-name: org.postgresql.Driver
+          url: jdbc:postgresql://${TYMO_DB_HOST:localhost}:5432/ry_cloud?currentSchema=public&ApplicationName=tymo-app
+          username: ${TYMO_DB_USER:postgres}
+          password: ${TYMO_DB_PASSWORD:password}
+
+# mybatis 配置（Mapper XML 位于 classpath*:mapper/app/*.xml）
+mybatis:
+  typeAliasesPackage: com.tymo.app
+  mapperLocations: classpath*:mapper/**/*.xml
+
+# springdoc 接口文档
+springdoc:
+  gatewayUrl: http://localhost:8080/${spring.application.name}
+  api-docs:
+    enabled: true
+  info:
+    title: 'App登录模块接口文档'
+    description: 'C 端登录与账号模块接口描述'
+    contact:
+      name: TYMO
+      url: https://tymobeauty.com

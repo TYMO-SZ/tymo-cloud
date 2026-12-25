@@ -1,0 +1,74 @@
+# Tomcat
+server:
+  port: 9204
+
+# Spring
+spring:
+  application:
+    # 应用名称
+    name: tymo-app
+  profiles:
+    # 环境配置
+    active: dev
+  cloud:
+    nacos:
+      discovery:
+        username: nacos
+        password: tymo123456
+        # 服务注册地址
+        server-addr: 127.0.0.1:8848
+      config:
+        username: nacos
+        password: tymo123456
+        server-addr: 127.0.0.1:8848
+  config:
+    # 配置文件格式
+    file-extension: yml
+    import:
+      - nacos:application-${spring.profiles.active}.${spring.config.file-extension}
+      - nacos:${spring.application.name}-${spring.profiles.active}.${spring.config.file-extension}
+
+# C 端认证安全参数：密钥仅由环境变量注入，不设默认值、不写入配置文件
+tymo:
+  app:
+    auth:
+      jwt:
+        secret: ${AUTH_JWT_SECRET:}
+        issuer: tymo-app
+        audience: tymo-app-api
+        access-ttl-seconds: 7200
+        clock-skew-seconds: 60
+      crypto:
+        aes-key: ${AUTH_CRYPTO_AES_KEY:}
+      ses:
+        enabled: ${AUTH_SES_ENABLED:false}
+        region: ${AWS_REGION:}
+        from-address: ${AUTH_SES_FROM_ADDRESS:}
+        from-name: TYMO
+        max-attempts: 3
+        base-backoff-millis: 200
+      sns:
+        enabled: ${AUTH_SNS_ENABLED:false}
+        topic-arn: ${AUTH_SNS_TOPIC_ARN:}
+        max-clock-skew-seconds: 900
+      oauth:
+        # App 原生 SDK 登录（不提供 Web/H5 回调链路）
+        providers:
+          google:
+            jwks-uri: https://www.googleapis.com/oauth2/v3/certs
+            # 可选：与 allowed-audiences 合并作为 id_token 的 aud 白名单
+            client-id: ${AUTH_GOOGLE_CLIENT_ID:}
+            # 必填：Google SDK id_token 可接受的客户端 ID，多个用逗号分隔（Web/Android/iOS Client ID）
+            allowed-audiences: ${AUTH_GOOGLE_ALLOWED_AUDIENCES:}
+          apple:
+            token-endpoint: https://appleid.apple.com/auth/token
+            revoke-endpoint: https://appleid.apple.com/auth/revoke
+            jwks-uri: https://appleid.apple.com/auth/keys
+            # Apple Bundle ID（原生 App 的 client_id / id_token aud），也可用 AUTH_APPLE_CLIENT_ID 兼容旧名
+            client-id: ${AUTH_APPLE_BUNDLE_ID:${AUTH_APPLE_CLIENT_ID:}}
+            # 可选：额外允许的 aud（默认只需 Bundle ID）
+            allowed-audiences: ${AUTH_APPLE_ALLOWED_AUDIENCES:}
+            team-id: ${AUTH_APPLE_TEAM_ID:}
+            key-id: ${AUTH_APPLE_KEY_ID:}
+            private-key: ${AUTH_APPLE_PRIVATE_KEY:}
+            secret-ttl-seconds: 3600

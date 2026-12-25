@@ -1,0 +1,58 @@
+[
+  {
+    "data_id": "application-dev.yml",
+    "group_id": "DEFAULT_GROUP",
+    "type": "yaml",
+    "namespace": "public",
+    "content": "spring:\n  autoconfigure:\n    exclude: com.alibaba.druid.spring.boot3.autoconfigure.DruidDataSourceAutoConfigure\n  cloud:\n    refresh:\n      never-refreshable: datasource\n\n# feign 配置\nfeign:\n  sentinel:\n    enabled: true\n  okhttp:\n    enabled: true\n  httpclient:\n    enabled: false\n  client:\n    config:\n      default:\n        connectTimeout: 10000\n        readTimeout: 10000\n  compression:\n    request:\n      enabled: true\n      min-request-size: 8192\n    response:\n      enabled: true\n\n# 暴露监控端点\nmanagement:\n  endpoints:\n    web:\n      exposure:\n        include: '*'\n"
+  },
+  {
+    "data_id": "sentinel-tymo-gateway",
+    "group_id": "DEFAULT_GROUP",
+    "type": "json",
+    "namespace": "public",
+    "content": "[\r\n    {\r\n        \"resource\": \"tymo-auth\",\r\n        \"count\": 500,\r\n        \"grade\": 1,\r\n        \"limitApp\": \"default\",\r\n        \"strategy\": 0,\r\n        \"controlBehavior\": 0\r\n    },\r\n\t{\r\n        \"resource\": \"tymo-system\",\r\n        \"count\": 1000,\r\n        \"grade\": 1,\r\n        \"limitApp\": \"default\",\r\n        \"strategy\": 0,\r\n        \"controlBehavior\": 0\r\n    }\r\n]"
+  },
+  {
+    "data_id": "tymo-app-dev.yml",
+    "group_id": "DEFAULT_GROUP",
+    "type": "yaml",
+    "namespace": "public",
+    "content": "# tymo-app（C 端登录模块）Nacos 配置：dataId = tymo-app-dev.yml，group = DEFAULT_GROUP，格式 yaml\n# 主机地址支持环境变量覆盖：本地 jar 直跑用默认 localhost；Docker 部署由 docker-compose 注入 TYMO_DB_HOST / TYMO_REDIS_HOST\nspring:\n  data:\n    redis:\n      host: ${TYMO_REDIS_HOST:localhost}\n      port: 6379\n      password:\n      timeout: 3000ms\n  datasource:\n    dynamic:\n      druid:\n        initial-size: 5\n        min-idle: 5\n        maxActive: 20\n        maxWait: 60000\n        connectTimeout: 30000\n        socketTimeout: 60000\n        timeBetweenEvictionRunsMillis: 60000\n        minEvictableIdleTimeMillis: 300000\n        validationQuery: SELECT 1\n        testWhileIdle: true\n        testOnBorrow: false\n        testOnReturn: false\n        poolPreparedStatements: true\n        maxPoolPreparedStatementPerConnectionSize: 20\n        filters: stat,slf4j\n        connectionProperties: druid.stat.mergeSql=true;druid.stat.slowSqlMillis=5000\n      datasource:\n        # 主库数据源（App 表 app_* 与 B 端同库 ry_cloud，命名空间严格隔离）\n        master:\n          driver-class-name: org.postgresql.Driver\n          url: jdbc:postgresql://${TYMO_DB_HOST:localhost}:5432/ry_cloud?currentSchema=public&ApplicationName=tymo-app\n          username: ${TYMO_DB_USER:postgres}\n          password: ${TYMO_DB_PASSWORD:password}\n\n# mybatis 配置（Mapper XML 位于 classpath*:mapper/app/*.xml）\nmybatis:\n  typeAliasesPackage: com.tymo.app\n  mapperLocations: classpath*:mapper/**/*.xml\n\n# springdoc 接口文档\nspringdoc:\n  gatewayUrl: http://localhost:8080/${spring.application.name}\n  api-docs:\n    enabled: true\n  info:\n    title: 'App登录模块接口文档'\n    description: 'C 端登录与账号模块接口描述'\n    contact:\n      name: TYMO\n      url: https://tymobeauty.com\n"
+  },
+  {
+    "data_id": "tymo-auth-dev.yml",
+    "group_id": "DEFAULT_GROUP",
+    "type": "yaml",
+    "namespace": "public",
+    "content": "spring:\n  data:\n    redis:\n      host: localhost\n      port: 6379\n      password: \n"
+  },
+  {
+    "data_id": "tymo-file-dev.yml",
+    "group_id": "DEFAULT_GROUP",
+    "type": "yaml",
+    "namespace": "public",
+    "content": "# 本地文件上传    \nfile:\n    domain: http://127.0.0.1:9300\n    path: D:/tymo/uploadPath\n    prefix: /statics\n\n# FastDFS配置\nfdfs:\n  domain: http://127.0.0.1\n  soTimeout: 3000\n  connectTimeout: 2000\n  trackerList: 127.0.0.1:22122\n\n# Minio配置\nminio:\n  url: http://127.0.0.1:9000\n  accessKey: minioadmin\n  secretKey: minioadmin\n  bucketName: test\n\n  # 防盗链配置\nreferer:\n  # 防盗链开关\n  enabled: false\n  # 允许的域名列表\n  allowed-domains: localhost,127.0.0.1,tymobeauty.com,www.tymobeauty.com\n"
+  },
+  {
+    "data_id": "tymo-gateway-dev.yml",
+    "group_id": "DEFAULT_GROUP",
+    "type": "yaml",
+    "namespace": "public",
+    "content": "spring:\n  data:\n    redis:\n      # 容器部署时用 TYMO_REDIS_HOST=tymo-redis 覆盖，本机运行默认 localhost\n      host: ${TYMO_REDIS_HOST:localhost}\n      port: 6379\n      password: \n  cloud:\n    gateway:\n      server:\n        webflux:\n          routes:\n            # 认证中心\n            - id: tymo-auth\n              uri: lb://tymo-auth\n              predicates:\n                - Path=/auth/**\n              filters:\n                # 验证码处理\n                - name: CacheRequestBody\n                  args:\n                    bodyClass: java.lang.String\n                - ValidateCodeFilter\n                - StripPrefix=1\n            # 系统模块\n            - id: tymo-system\n              uri: lb://tymo-system\n              predicates:\n                - Path=/system/**\n              filters:\n                - StripPrefix=1\n            # 文件服务\n            - id: tymo-file\n              uri: lb://tymo-file\n              predicates:\n                - Path=/file/**\n              filters:\n                - StripPrefix=1\n            # App C 端（网关只做路由转发；App 令牌由 tymo-app 自身的 AuthInterceptor 校验）\n            - id: tymo-app\n              uri: lb://tymo-app\n              predicates:\n                - Path=/app/**\n              filters:\n                - StripPrefix=1\n\n# 安全配置\nsecurity:\n  # 验证码\n  captcha:\n    enabled: true\n    type: math\n  # 防止XSS攻击\n  xss:\n    enabled: true\n    excludeUrls:\n      - /system/notice\n      # App C 端接口为纯 JSON 协议，不走 B 端 XSS 改写（避免改写请求体影响令牌/验证码）\n      - /app/**\n\n  # 不校验白名单\n  ignore:\n    whites:\n      - /auth/logout\n      - /auth/login\n      - /auth/register\n      - /*/v2/api-docs\n      - /*/v3/api-docs\n      - /csrf\n      # App C 端整段放行：gateway 只认 B 端令牌（Redis 登录态），\n      # App 令牌由 tymo-app 的 AuthInterceptor 校验，不能在网关重复校验\n      - /app/**\n\n# springdoc配置\nspringdoc:\n  webjars:\n    # 访问前缀\n    prefix:\n"
+  },
+  {
+    "data_id": "tymo-monitor-dev.yml",
+    "group_id": "DEFAULT_GROUP",
+    "type": "yaml",
+    "namespace": "public",
+    "content": "# spring\nspring:\n  security:\n    user:\n      name: tymo\n      password: 123456\n  boot:\n    admin:\n      ui:\n        title: TYMO 服务状态监控\n"
+  },
+  {
+    "data_id": "tymo-system-dev.yml",
+    "group_id": "DEFAULT_GROUP",
+    "type": "yaml",
+    "namespace": "public",
+    "content": "# spring配置\nspring:\n  data:\n    redis:\n      host: localhost\n      port: 6379\n      password: \n  datasource:\n    druid:\n      stat-view-servlet:\n        enabled: true\n        loginUsername: tymo\n        loginPassword: 123456\n    dynamic:\n      druid:\n        initial-size: 5\n        min-idle: 5\n        maxActive: 20\n        maxWait: 60000\n        connectTimeout: 30000\n        socketTimeout: 60000\n        timeBetweenEvictionRunsMillis: 60000\n        minEvictableIdleTimeMillis: 300000\n        validationQuery: SELECT 1\n        testWhileIdle: true\n        testOnBorrow: false\n        testOnReturn: false\n        poolPreparedStatements: true\n        maxPoolPreparedStatementPerConnectionSize: 20\n        filters: stat,slf4j\n        connectionProperties: druid.stat.mergeSql\\=true;druid.stat.slowSqlMillis\\=5000\n      datasource:\n          # 主库数据源\n          master:\n            driver-class-name: org.postgresql.Driver\n            url: jdbc:postgresql://localhost:5432/ry_cloud?currentSchema=public&ApplicationName=tymo-system\n            username: postgres\n            password: password\n          # 从库数据源\n          # slave:\n            # username: \n            # password: \n            # url: \n            # driver-class-name: \n\n# mybatis配置\nmybatis:\n    # 搜索指定包别名\n    typeAliasesPackage: com.tymo.system\n    # 配置mapper的扫描，找到所有的mapper.xml映射文件\n    mapperLocations: classpath:mapper/**/*.xml\n\n# springdoc配置\nspringdoc:\n  gatewayUrl: http://localhost:8080/${spring.application.name}\n  api-docs:\n    # 是否开启接口文档\n    enabled: true\n  info:\n    # 标题\n    title: '系统模块接口文档'\n    # 描述\n    description: '系统模块接口描述'\n    # 作者信息\n    contact:\n      name: TYMO\n      url: https://tymobeauty.com\n"
+  }
+]

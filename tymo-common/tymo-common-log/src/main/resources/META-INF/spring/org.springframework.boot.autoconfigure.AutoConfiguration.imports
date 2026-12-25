@@ -1,0 +1,2 @@
+com.tymo.common.log.service.AsyncLogService
+com.tymo.common.log.aspect.LogAspect

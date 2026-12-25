@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tymo.system.mapper.AppMemberMapper">
+
+	<resultMap type="AppMember" id="AppMemberResult">
+		<id     property="userId"          column="user_id"          />
+		<result property="userNo"          column="user_no"          />
+		<result property="email"           column="email"           />
+		<result property="nickName"        column="nick_name"        />
+		<result property="avatarUrl"       column="avatar_url"       />
+		<result property="gender"          column="gender"          />
+		<result property="birthYear"       column="birth_year"       />
+		<result property="locale"          column="locale"          />
+		<result property="registerSource"  column="register_source"  />
+		<result property="status"          column="status"          />
+		<result property="delFlag"         column="del_flag"         />
+		<result property="privacyVersion"  column="privacy_version"  />
+		<result property="privacyAgreedAt" column="privacy_agreed_at" />
+		<result property="deletedAt"       column="deleted_at"       />
+		<result property="lastLoginIp"     column="last_login_ip"    />
+		<result property="lastLoginTime"   column="last_login_time"  />
+		<result property="createBy"        column="create_by"        />
+		<result property="createTime"      column="create_time"      />
+		<result property="updateBy"        column="update_by"        />
+		<result property="updateTime"      column="update_time"      />
+		<result property="remark"          column="remark"          />
+	</resultMap>
+
+	<resultMap type="AppMemberOauth" id="AppMemberOauthResult">
+		<id     property="id"             column="id"              />
+		<result property="userId"         column="user_id"         />
+		<result property="provider"       column="provider"        />
+		<result property="providerUserId" column="provider_user_id" />
+		<result property="providerEmail"  column="provider_email"  />
+		<result property="bindTime"       column="bind_time"       />
+	</resultMap>
+
+	<sql id="selectMemberVo">
+		select user_id, user_no, email, nick_name, avatar_url, gender, birth_year, locale,
+		       register_source, status, del_flag, privacy_version, privacy_agreed_at,
+		       deleted_at, last_login_ip, last_login_time, create_by, create_time,
+		       update_by, update_time, remark
+		from app_user
+	</sql>
+
+	<select id="selectMemberList" parameterType="AppMember" resultMap="AppMemberResult">
+		<include refid="selectMemberVo"/>
+		<where>
+			del_flag = '0'
+			<if test="email != null and email != ''">
+				AND email like concat('%', #{email}, '%')
+			</if>
+			<if test="userNo != null and userNo != ''">
+				AND user_no like concat('%', #{userNo}, '%')
+			</if>
+			<if test="nickName != null and nickName != ''">
+				AND nick_name like concat('%', #{nickName}, '%')
+			</if>
+			<if test="registerSource != null and registerSource != ''">
+				AND register_source = #{registerSource}
+			</if>
+			<if test="status != null and status != ''">
+				AND status = #{status}
+			</if>
+			<if test="params.beginTime != null and params.beginTime != ''">
+				AND create_time &gt;= #{params.beginTime}
+			</if>
+			<if test="params.endTime != null and params.endTime != ''">
+				AND create_time &lt;= #{params.endTime}
+			</if>
+		</where>
+		order by create_time desc, user_id desc
+	</select>
+
+	<select id="selectMemberById" parameterType="Long" resultMap="AppMemberResult">
+		<include refid="selectMemberVo"/>
+		where user_id = #{userId} and del_flag = '0'
+	</select>
+
+	<update id="updateMemberStatus">
+		update app_user
+		set status = #{status},
+		    update_by = #{updateBy},
+		    update_time = now()
+		where user_id = #{userId} and del_flag = '0'
+	</update>
+
+	<select id="selectOauthBindings" parameterType="Long" resultMap="AppMemberOauthResult">
+		select id, user_id, provider, provider_user_id, provider_email, bind_time
+		from app_user_oauth
+		where user_id = #{userId}
+		order by bind_time desc
+	</select>
+
+	<!-- ==================== 首页 / 会员页统计 ==================== -->
+
+	<select id="countMembers" resultType="long">
+		select count(*) from app_user where del_flag = '0'
+	</select>
+
+	<select id="countTodayNew" resultType="long">
+		select count(*) from app_user
+		where del_flag = '0'
+		  and create_time &gt;= current_date
+		  and create_time &lt; current_date + interval '1 day'
+	</select>
+
+	<select id="countActiveToday" resultType="long">
+		select count(*) from app_user
+		where del_flag = '0'
+		  and last_login_time &gt;= current_date
+		  and last_login_time &lt; current_date + interval '1 day'
+	</select>
+
+	<select id="countByStatus" resultType="long">
+		select count(*) from app_user where del_flag = '0' and status = #{status}
+	</select>
+
+	<select id="countCancelled" resultType="long">
+		select count(*) from app_user where del_flag &lt;&gt; '0'
+	</select>
+
+	<select id="countPrivacyAgreed" resultType="long">
+		select count(*) from app_user where del_flag = '0' and privacy_version is not null
+	</select>
+
+	<select id="countOauthBound" resultType="long">
+		select count(distinct o.user_id)
+		from app_user_oauth o
+		join app_user u on u.user_id = o.user_id and u.del_flag = '0'
+	</select>
+
+	<select id="countByRegisterSource" resultType="java.util.LinkedHashMap">
+		select coalesce(register_source, 'UNKNOWN') as "source", count(*) as "count"
+		from app_user
+		where del_flag = '0'
+		group by coalesce(register_source, 'UNKNOWN')
+		order by count(*) desc
+	</select>
+
+	<select id="countNewTrend" resultType="java.util.LinkedHashMap">
+		select to_char(d.day, 'YYYY-MM-DD') as "date", coalesce(c.cnt, 0) as "count"
+		from generate_series(current_date - (#{days} - 1), current_date, interval '1 day') as d(day)
+		left join (
+			select create_time::date as day, count(*) as cnt
+			from app_user
+			where del_flag = '0'
+			  and create_time &gt;= current_date - (#{days} - 1)
+			group by create_time::date
+		) c on c.day = d.day::date
+		order by d.day
+	</select>
+
+	<select id="selectRecentMembers" resultMap="AppMemberResult">
+		<include refid="selectMemberVo"/>
+		where del_flag = '0'
+		order by create_time desc, user_id desc
+		limit #{limit}
+	</select>
+</mapper>

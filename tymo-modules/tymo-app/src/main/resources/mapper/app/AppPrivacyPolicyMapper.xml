@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tymo.app.mapper.AppPrivacyPolicyMapper">
+
+    <resultMap type="com.tymo.app.domain.entity.AppPrivacyPolicy" id="AppPrivacyPolicyResult">
+        <id     property="version"       column="version"       />
+        <result property="effectiveTime" column="effective_time"/>
+        <result property="policyUrl"     column="policy_url"    />
+        <result property="isCurrent"     column="is_current"    />
+        <result property="createBy"      column="create_by"     />
+        <result property="createTime"    column="create_time"   />
+        <result property="updateBy"      column="update_by"     />
+        <result property="updateTime"    column="update_time"   />
+        <result property="remark"        column="remark"        />
+    </resultMap>
+
+    <select id="selectCurrent" resultMap="AppPrivacyPolicyResult">
+        SELECT version, effective_time, policy_url, is_current,
+               create_by, create_time, update_by, update_time, remark
+        FROM app_privacy_policy
+        WHERE is_current = '1'
+        LIMIT 1
+    </select>
+
+</mapper>

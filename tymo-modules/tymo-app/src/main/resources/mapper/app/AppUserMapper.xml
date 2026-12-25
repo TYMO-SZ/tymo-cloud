@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tymo.app.mapper.AppUserMapper">
+
+    <!-- 使用全限定类型名：不依赖 Nacos application-dev.yml 中 typeAliasesPackage=com.tymo.system -->
+    <resultMap type="com.tymo.app.domain.entity.AppUser" id="AppUserResult">
+        <id     property="userId"          column="user_id"          />
+        <result property="userNo"          column="user_no"          />
+        <result property="email"           column="email"            />
+        <result property="password"        column="password"         />
+        <result property="nickName"        column="nick_name"        />
+        <result property="avatarUrl"       column="avatar_url"       />
+        <result property="gender"          column="gender"           />
+        <result property="birthYear"       column="birth_year"       />
+        <result property="locale"          column="locale"           />
+        <result property="registerSource"  column="register_source"  />
+        <result property="status"          column="status"           />
+        <result property="delFlag"         column="del_flag"         />
+        <result property="privacyVersion"  column="privacy_version"  />
+        <result property="privacyAgreedAt" column="privacy_agreed_at"/>
+        <result property="deletedAt"       column="deleted_at"       />
+        <result property="lastLoginIp"     column="last_login_ip"    />
+        <result property="lastLoginTime"   column="last_login_time"  />
+        <result property="createBy"        column="create_by"        />
+        <result property="createTime"      column="create_time"      />
+        <result property="updateBy"        column="update_by"        />
+        <result property="updateTime"      column="update_time"      />
+        <result property="remark"          column="remark"           />
+        <result property="passwordSetAt"   column="password_set_at"  />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        user_id, user_no, email, password, nick_name, avatar_url, gender, birth_year,
+        locale, register_source, status, del_flag, privacy_version, privacy_agreed_at,
+        deleted_at, last_login_ip, last_login_time, create_by, create_time,
+        update_by, update_time, remark, password_set_at
+    </sql>
+
+    <insert id="insert" parameterType="com.tymo.app.domain.entity.AppUser"
+            useGeneratedKeys="true" keyProperty="userId">
+        INSERT INTO app_user (
+            user_no, email, password, nick_name, avatar_url, gender, birth_year,
+            locale, register_source, status, del_flag, privacy_version, privacy_agreed_at,
+            deleted_at, last_login_ip, last_login_time, create_by, update_by, remark, password_set_at
+        ) VALUES (
+            #{userNo}, lower(trim(#{email})), #{password}, #{nickName}, #{avatarUrl}, COALESCE(#{gender}, '0'), #{birthYear},
+            COALESCE(#{locale}, 'en-US'), COALESCE(#{registerSource}, 'EMAIL'), COALESCE(#{status}, '0'),
+            COALESCE(#{delFlag}, '0'), #{privacyVersion}, #{privacyAgreedAt},
+            #{deletedAt}, #{lastLoginIp}, #{lastLoginTime}, COALESCE(#{createBy}, ''),
+            COALESCE(#{updateBy}, ''), #{remark}, #{passwordSetAt}
+        )
+    </insert>
+
+    <select id="selectByUserId" resultMap="AppUserResult">
+        SELECT <include refid="Base_Column_List"/>
+        FROM app_user
+        WHERE user_id = #{userId}
+    </select>
+
+    <select id="selectByEmail" resultMap="AppUserResult">
+        <!-- 在 Java 侧规范化，使 email 条件命中 uk_app_user_email 索引；SQL 全程参数化 -->
+        <bind name="normalizedEmail" value="email == null ? null : email.trim().toLowerCase()"/>
+        SELECT <include refid="Base_Column_List"/>
+        FROM app_user
+        WHERE email = #{normalizedEmail}
+    </select>
+
+    <update id="updateLastLogin">
+        UPDATE app_user
+        SET last_login_ip = #{lastLoginIp},
+            last_login_time = #{lastLoginTime},
+            update_time = CURRENT_TIMESTAMP
+        WHERE user_id = #{userId}
+    </update>
+
+    <update id="updatePassword">
+        UPDATE app_user
+        SET password = #{password},
+            password_set_at = #{passwordSetAt},
+            update_by = COALESCE(#{updateBy}, ''),
+            update_time = CURRENT_TIMESTAMP
+        WHERE user_id = #{userId}
+    </update>
+
+    <update id="updatePrivacyConsent">
+        UPDATE app_user
+        SET privacy_version = #{privacyVersion},
+            privacy_agreed_at = #{privacyAgreedAt},
+            update_by = COALESCE(#{updateBy}, ''),
+            update_time = CURRENT_TIMESTAMP
+        WHERE user_id = #{userId}
+    </update>
+
+    <update id="markDeleted">
+        UPDATE app_user
+        SET del_flag = '2',
+            email = #{email},
+            deleted_at = #{deletedAt},
+            update_by = COALESCE(#{updateBy}, ''),
+            update_time = CURRENT_TIMESTAMP
+        WHERE user_id = #{userId}
+          AND del_flag = '0'
+    </update>
+
+</mapper>

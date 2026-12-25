@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tymo.app.mapper.AppConsentLogMapper">
+
+    <resultMap type="com.tymo.app.domain.entity.AppConsentLog" id="AppConsentLogResult">
+        <id     property="id"            column="id"             />
+        <result property="userId"        column="user_id"        />
+        <result property="policyVersion" column="policy_version" />
+        <result property="action"        column="action"         />
+        <result property="ipaddr"        column="ipaddr"         />
+        <result property="createTime"    column="create_time"    />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, user_id, policy_version, action, ipaddr, create_time
+    </sql>
+
+    <insert id="insert" parameterType="com.tymo.app.domain.entity.AppConsentLog"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO app_consent_log (
+            user_id, policy_version, action, ipaddr
+        ) VALUES (
+            #{userId}, #{policyVersion}, #{action}, #{ipaddr}
+        )
+    </insert>
+
+    <select id="selectByUserId" resultMap="AppConsentLogResult">
+        SELECT <include refid="Base_Column_List"/>
+        FROM app_consent_log
+        WHERE user_id = #{userId}
+        ORDER BY create_time DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectLatestByUserAndAction" resultMap="AppConsentLogResult">
+        SELECT <include refid="Base_Column_List"/>
+        FROM app_consent_log
+        WHERE user_id = #{userId}
+          AND action = #{action}
+        ORDER BY create_time DESC, id DESC
+        LIMIT 1
+    </select>
+
+</mapper>
